@@ -1,0 +1,101 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract StockRWAAnalyzer {
+
+    address public owner;
+
+    struct Stock {
+        string symbol;
+        uint256 price;
+        uint256 marketCap;
+        int256 dailyChange;
+        uint256 updatedAt;
+        string sentiment;
+        bool active;
+    }
+
+    mapping(string => Stock) public stocks;
+    string[] public stockList;
+
+    event StockUpdated(
+        string symbol,
+        uint256 price,
+        int256 dailyChange
+    );
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not authorized");
+        _;
+    }
+
+    // Add or update stock information
+    function updateStock(
+        string memory symbol,
+        uint256 price,
+        uint256 marketCap,
+        int256 dailyChange,
+        string memory sentiment
+    ) external onlyOwner {
+
+        require(price > 0, "Invalid price");
+
+        if (!stocks[symbol].active) {
+            stockList.push(symbol);
+        }
+
+        stocks[symbol] = Stock({
+            symbol: symbol,
+            price: price,
+            marketCap: marketCap,
+            dailyChange: dailyChange,
+            updatedAt: block.timestamp,
+            sentiment: sentiment,
+            active: true
+        });
+
+        emit StockUpdated(
+            symbol,
+            price,
+            dailyChange
+        );
+    }
+
+    // Read stock data
+    function getStock(
+        string memory symbol
+    ) external view returns (Stock memory) {
+
+        require(stocks[symbol].active, "Stock not found");
+
+        return stocks[symbol];
+    }
+
+    // Get all listed stocks
+    function getStockCount()
+        external view returns (uint256)
+    {
+        return stockList.length;
+    }
+
+    // Get stock symbol by index
+    function getStockSymbol(
+        uint256 index
+    ) external view returns (string memory)
+    {
+        return stockList[index];
+    }
+
+    // Transfer admin ownership
+    function transferOwnership(
+        address newOwner
+    ) external onlyOwner {
+        require(newOwner != address(0), "Invalid address");
+        owner = newOwner;
+    }
+}
